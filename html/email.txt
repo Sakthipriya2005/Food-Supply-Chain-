@@ -1,0 +1,5 @@
+email
+service id - service_94s1gqv 
+Template ID:__ejs-test-mail-service__
+Public Key - e2DYFPSxun19kEk4I
+Private Key - ZESzB4akOfN6MCv1dgzZV

@@ -1,0 +1,1672 @@
+components/admin/AdminDashboard.tsx
+import React, { useState, useEffect } from 'react';
+import { storage } from '../../utils/storage';
+import { halls } from '../../data/halls';
+import { Booking } from '../../types';
+import { Card } from '../ui/Card';
+import { Button } from '../ui/Button';
+import { Badge } from '../ui/Badge';
+import { Building, Users, Calendar, CheckCircle, XCircle } from 'lucide-react';
+
+export const AdminDashboard: React.FC = () => {
+  const [bookings, setBookings] = useState<Booking[]>([]);
+
+  useEffect(() => {
+    setBookings(storage.getBookings());
+  }, []);
+
+  const handleUpdateBookingStatus = (bookingId: string, status: 'approved' | 'rejected', notes?: string) => {
+    storage.updateBooking(bookingId, { status, admin_notes: notes });
+    setBookings(storage.getBookings());
+  };
+
+  const getStatusColor = (status: Booking['status']) => {
+    switch (status) {
+      case 'approved': return 'success';
+      case 'rejected': return 'danger';
+      default: return 'warning';
+    }
+  };
+
+  const pendingBookings = bookings.filter(b => b.status === 'pending');
+  const approvedBookings = bookings.filter(b => b.status === 'approved');
+  const rejectedBookings = bookings.filter(b => b.status === 'rejected');
+
+  return (
+    <div>
+      <div className="mb-8">
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">Admin Dashboard</h2>
+        <p className="text-gray-600">Manage hall bookings and view statistics</p>
+      </div>
+
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <Card className="p-6">
+          <div className="flex items-center">
+            <div className="flex items-center justify-center w-12 h-12 bg-blue-100 rounded-lg">
+              <Building className="w-6 h-6 text-blue-600" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-500">Total Halls</p>
+              <p className="text-2xl font-bold text-gray-900">{halls.length}</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <div className="flex items-center">
+            <div className="flex items-center justify-center w-12 h-12 bg-yellow-100 rounded-lg">
+              <Calendar className="w-6 h-6 text-yellow-600" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-500">Pending Bookings</p>
+              <p className="text-2xl font-bold text-gray-900">{pendingBookings.length}</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <div className="flex items-center">
+            <div className="flex items-center justify-center w-12 h-12 bg-green-100 rounded-lg">
+              <CheckCircle className="w-6 h-6 text-green-600" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-500">Approved</p>
+              <p className="text-2xl font-bold text-gray-900">{approvedBookings.length}</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <div className="flex items-center">
+            <div className="flex items-center justify-center w-12 h-12 bg-red-100 rounded-lg">
+              <XCircle className="w-6 h-6 text-red-600" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-500">Rejected</p>
+              <p className="text-2xl font-bold text-gray-900">{rejectedBookings.length}</p>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      {/* Pending Bookings */}
+      <Card className="p-6">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">Pending Bookings</h3>
+        {pendingBookings.length === 0 ? (
+          <p className="text-gray-500">No pending bookings</p>
+        ) : (
+          <div className="space-y-4">
+            {pendingBookings.map((booking) => (
+              <div key={booking.id} className="border border-gray-200 rounded-lg p-4">
+                <div className="flex justify-between items-start mb-3">
+                  <div>
+                    <h4 className="font-medium text-gray-900">{booking.hall_name}</h4>
+                    <p className="text-sm text-gray-600">{booking.user_name} - {booking.user_email}</p>
+                    <p className="text-sm text-gray-600">{booking.event_type}</p>
+                  </div>
+                  <Badge variant={getStatusColor(booking.status)}>
+                    {booking.status.toUpperCase()}
+                  </Badge>
+                </div>
+                
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-3">
+                  <div>
+                    <span className="text-xs text-gray-500">Date</span>
+                    <p className="text-sm font-medium">{booking.date}</p>
+                  </div>
+                  <div>
+                    <span className="text-xs text-gray-500">Time</span>
+                    <p className="text-sm font-medium">{booking.start_time} - {booking.end_time}</p>
+                  </div>
+                  <div>
+                    <span className="text-xs text-gray-500">Participants</span>
+                    <p className="text-sm font-medium">{booking.participants}</p>
+                  </div>
+                  <div>
+                    <span className="text-xs text-gray-500">Facilities</span>
+                    <p className="text-sm font-medium">{booking.facilities_requested.length}</p>
+                  </div>
+                </div>
+
+                <div className="flex justify-end space-x-2">
+                  <Button
+                    size="sm"
+                    variant="success"
+                    onClick={() => handleUpdateBookingStatus(booking.id, 'approved')}
+                  >
+                    Approve
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={() => handleUpdateBookingStatus(booking.id, 'rejected', 'Booking rejected by admin')}
+                  >
+                    Reject
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+};
+
+auth/GoogleLoginButton.tsx
+
+import React from 'react';
+import { Button } from '../ui/Button';
+
+interface GoogleLoginButtonProps {
+  onLogin: (email: string, name: string) => void;
+}
+
+export const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onLogin }) => {
+  const handleGoogleLogin = () => {
+    // Simulate Google OAuth login
+    const email = prompt('Enter your college email (must end with @nec.edu.in):');
+    const name = prompt('Enter your name:');
+    
+    if (email && name) {
+      onLogin(email, name);
+    }
+  };
+
+  return (
+    <Button 
+      onClick={handleGoogleLogin}
+      className="w-full flex items-center justify-center space-x-2 bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50 focus:ring-gray-300"
+    >
+      <svg className="w-5 h-5" viewBox="0 0 24 24">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+      </svg>
+      <span>Continue with Google</span>
+    </Button>
+  );
+};
+components/auth/LoginPage.tsx
+
+import React, { useState } from 'react';
+import { GoogleLoginButton } from './GoogleLoginButton';
+import { useAuth } from '../../context/AuthContext';
+import { Card } from '../ui/Card';
+import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
+import { BookOpen } from 'lucide-react';
+
+export const LoginPage: React.FC = () => {
+  const { login, adminLogin } = useAuth();
+  const [showAdminLogin, setShowAdminLogin] = useState(false);
+  const [adminCredentials, setAdminCredentials] = useState({ username: '', password: '' });
+  const [error, setError] = useState('');
+
+  const handleGoogleLogin = async (email: string, name: string) => {
+    try {
+      await login(email, name);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Login failed');
+    }
+  };
+
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const success = await adminLogin(adminCredentials.username, adminCredentials.password);
+    if (!success) {
+      setError('Invalid admin credentials');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 to-blue-50 flex items-center justify-center p-4">
+      <Card className="w-full max-w-md p-8">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-full mb-4">
+            <BookOpen className="w-8 h-8 text-emerald-600" />
+          </div>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            College Hall Booking
+          </h1>
+          <p className="text-gray-600">
+            Book college halls and manage your reservations
+          </p>
+        </div>
+
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            {error}
+          </div>
+        )}
+
+        {!showAdminLogin ? (
+          <div className="space-y-4">
+            <GoogleLoginButton onLogin={handleGoogleLogin} />
+            
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-300" />
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="px-2 bg-white text-gray-500">or</span>
+              </div>
+            </div>
+
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => setShowAdminLogin(true)}
+            >
+              Admin Login
+            </Button>
+          </div>
+        ) : (
+          <form onSubmit={handleAdminLogin} className="space-y-4">
+            <Input
+              label="Username"
+              type="text"
+              value={adminCredentials.username}
+              onChange={(e) => setAdminCredentials(prev => ({ ...prev, username: e.target.value }))}
+              required
+            />
+            <Input
+              label="Password"
+              type="password"
+              value={adminCredentials.password}
+              onChange={(e) => setAdminCredentials(prev => ({ ...prev, password: e.target.value }))}
+              required
+            />
+            <div className="flex space-x-2">
+              <Button type="submit" className="flex-1">
+                Login as Admin
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowAdminLogin(false)}
+              >
+                Back
+              </Button>
+            </div>
+          </form>
+        )}
+      </Card>
+    </div>
+  );
+};
+
+
+components/auth/ProfileSetup.tsx
+
+
+import React, { useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { Card } from '../ui/Card';
+import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
+import { Select } from '../ui/Select';
+import { User } from 'lucide-react';
+
+const departments = [
+  { value: 'CSE', label: 'Computer Science Engineering' },
+  { value: 'IT', label: 'Information Technology' },
+  { value: 'EEE', label: 'Electrical & Electronics Engineering' },
+  { value: 'ECE', label: 'Electronics & Communication Engineering' },
+  { value: 'Civil', label: 'Civil Engineering' },
+  { value: 'Mech', label: 'Mechanical Engineering' },
+];
+
+const designations = [
+  { value: 'HOD', label: 'Head of Department' },
+  { value: 'Professor', label: 'Professor' },
+  { value: 'Assistant Professor', label: 'Assistant Professor' },
+];
+
+export const ProfileSetup: React.FC = () => {
+  const { user, updateProfile } = useAuth();
+  const [formData, setFormData] = useState({
+    name: user?.name || '',
+    department: '',
+    designation: '',
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    const newErrors: Record<string, string> = {};
+    if (!formData.name.trim()) newErrors.name = 'Name is required';
+    if (!formData.department) newErrors.department = 'Department is required';
+    if (!formData.designation) newErrors.designation = 'Designation is required';
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    await updateProfile({
+      name: formData.name.trim(),
+      department: formData.department as any,
+      designation: formData.designation as any,
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 to-blue-50 flex items-center justify-center p-4">
+      <Card className="w-full max-w-md p-8">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-full mb-4">
+            <User className="w-8 h-8 text-emerald-600" />
+          </div>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            Complete Your Profile
+          </h1>
+          <p className="text-gray-600">
+            Please provide your faculty details to continue
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Input
+            label="Full Name"
+            type="text"
+            value={formData.name}
+            onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+            error={errors.name}
+          />
+
+          <Select
+            label="Department"
+            value={formData.department}
+            onChange={(e) => setFormData(prev => ({ ...prev, department: e.target.value }))}
+            options={departments}
+            error={errors.department}
+          />
+
+          <Select
+            label="Designation"
+            value={formData.designation}
+            onChange={(e) => setFormData(prev => ({ ...prev, designation: e.target.value }))}
+            options={designations}
+            error={errors.designation}
+          />
+
+          <Button type="submit" className="w-full">
+            Complete Profile
+          </Button>
+        </form>
+      </Card>
+    </div>
+  );
+};
+
+
+components/auth/ProfileSetup.tsx
+import React, { useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { Card } from '../ui/Card';
+import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
+import { Select } from '../ui/Select';
+import { User } from 'lucide-react';
+
+const departments = [
+  { value: 'CSE', label: 'Computer Science Engineering' },
+  { value: 'IT', label: 'Information Technology' },
+  { value: 'EEE', label: 'Electrical & Electronics Engineering' },
+  { value: 'ECE', label: 'Electronics & Communication Engineering' },
+  { value: 'Civil', label: 'Civil Engineering' },
+  { value: 'Mech', label: 'Mechanical Engineering' },
+];
+
+const designations = [
+  { value: 'HOD', label: 'Head of Department' },
+  { value: 'Professor', label: 'Professor' },
+  { value: 'Assistant Professor', label: 'Assistant Professor' },
+];
+
+export const ProfileSetup: React.FC = () => {
+  const { user, updateProfile } = useAuth();
+  const [formData, setFormData] = useState({
+    name: user?.name || '',
+    department: '',
+    designation: '',
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    const newErrors: Record<string, string> = {};
+    if (!formData.name.trim()) newErrors.name = 'Name is required';
+    if (!formData.department) newErrors.department = 'Department is required';
+    if (!formData.designation) newErrors.designation = 'Designation is required';
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    await updateProfile({
+      name: formData.name.trim(),
+      department: formData.department as any,
+      designation: formData.designation as any,
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 to-blue-50 flex items-center justify-center p-4">
+      <Card className="w-full max-w-md p-8">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-full mb-4">
+            <User className="w-8 h-8 text-emerald-600" />
+          </div>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            Complete Your Profile
+          </h1>
+          <p className="text-gray-600">
+            Please provide your faculty details to continue
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Input
+            label="Full Name"
+            type="text"
+            value={formData.name}
+            onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+            error={errors.name}
+          />
+
+          <Select
+            label="Department"
+            value={formData.department}
+            onChange={(e) => setFormData(prev => ({ ...prev, department: e.target.value }))}
+            options={departments}
+            error={errors.department}
+          />
+
+          <Select
+            label="Designation"
+            value={formData.designation}
+            onChange={(e) => setFormData(prev => ({ ...prev, designation: e.target.value }))}
+            options={designations}
+            error={errors.designation}
+          />
+
+          <Button type="submit" className="w-full">
+            Complete Profile
+          </Button>
+        </form>
+      </Card>
+    </div>
+  );
+};
+
+
+components/booking/BookingModal.tsx
+import React, { useState } from 'react';
+import { Modal } from '../ui/Modal';
+import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
+import { Select } from '../ui/Select';
+import { Hall, BookingFormData } from '../../types';
+import { useAuth } from '../../context/AuthContext';
+import { storage } from '../../utils/storage';
+
+interface BookingModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  hall: Hall;
+}
+
+const eventTypes = [
+  { value: 'Seminar', label: 'Seminar' },
+  { value: 'Workshop', label: 'Workshop' },
+  { value: 'Conference', label: 'Conference' },
+  { value: 'Meeting', label: 'Meeting' },
+  { value: 'Cultural Event', label: 'Cultural Event' },
+  { value: 'Sports Event', label: 'Sports Event' },
+  { value: 'Other', label: 'Other' },
+];
+
+export const BookingModal: React.FC<BookingModalProps> = ({
+  isOpen,
+  onClose,
+  hall,
+}) => {
+  const { user } = useAuth();
+  const [formData, setFormData] = useState<BookingFormData>({
+    hall_id: hall.id,
+    event_type: '',
+    participants: 1,
+    date: '',
+    start_time: '',
+    end_time: '',
+    facilities_requested: [],
+    guest_details: '',
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+
+    setIsSubmitting(true);
+    const newErrors: Record<string, string> = {};
+
+    // Validation
+    if (!formData.event_type) newErrors.event_type = 'Event type is required';
+    if (formData.participants < 1) newErrors.participants = 'At least 1 participant required';
+    if (!formData.date) newErrors.date = 'Date is required';
+    if (!formData.start_time) newErrors.start_time = 'Start time is required';
+    if (!formData.end_time) newErrors.end_time = 'End time is required';
+
+    // Check capacity (skip for Delegate Residence)
+    if (hall.capacity > 0 && formData.participants > hall.capacity) {
+      newErrors.participants = `Number of participants exceeds hall capacity (${hall.capacity})`;
+    }
+
+    // Check time logic
+    if (formData.start_time && formData.end_time && formData.start_time >= formData.end_time) {
+      newErrors.end_time = 'End time must be after start time';
+    }
+
+    // Check double booking
+    if (formData.date && formData.start_time && formData.end_time) {
+      const hasConflict = storage.checkDoubleBooking(
+        hall.id,
+        formData.date,
+        formData.start_time,
+        formData.end_time
+      );
+      if (hasConflict) {
+        newErrors.general = 'Hall already booked at that time';
+      }
+    }
+
+    // Check guest details for Delegate Residence
+    if (hall.name === 'Delegate Residence' && !formData.guest_details?.trim()) {
+      newErrors.guest_details = 'Guest details are required for Delegate Residence';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      setIsSubmitting(false);
+      return;
+    }
+
+    // Create booking
+    const booking = {
+      id: Date.now().toString(),
+      user_id: user.id,
+      user_name: user.name,
+      user_email: user.email,
+      hall_id: hall.id,
+      hall_name: hall.name,
+      ...formData,
+      status: 'pending' as const,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    storage.saveBooking(booking);
+    setIsSubmitting(false);
+    onClose();
+  };
+
+  const handleFacilityToggle = (facility: string) => {
+    setFormData(prev => ({
+      ...prev,
+      facilities_requested: prev.facilities_requested.includes(facility)
+        ? prev.facilities_requested.filter(f => f !== facility)
+        : [...prev.facilities_requested, facility],
+    }));
+  };
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={`Book ${hall.name}`} size="lg">
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {errors.general && (
+          <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            {errors.general}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Select
+            label="Event Type"
+            value={formData.event_type}
+            onChange={(e) => setFormData(prev => ({ ...prev, event_type: e.target.value }))}
+            options={eventTypes}
+            error={errors.event_type}
+          />
+
+          <Input
+            label="Number of Participants"
+            type="number"
+            min="1"
+            value={formData.participants}
+            onChange={(e) => setFormData(prev => ({ ...prev, participants: parseInt(e.target.value) || 0 }))}
+            error={errors.participants}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Input
+            label="Date"
+            type="date"
+            min={new Date().toISOString().split('T')[0]}
+            value={formData.date}
+            onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
+            error={errors.date}
+          />
+
+          <Input
+            label="Start Time"
+            type="time"
+            value={formData.start_time}
+            onChange={(e) => setFormData(prev => ({ ...prev, start_time: e.target.value }))}
+            error={errors.start_time}
+          />
+
+          <Input
+            label="End Time"
+            type="time"
+            value={formData.end_time}
+            onChange={(e) => setFormData(prev => ({ ...prev, end_time: e.target.value }))}
+            error={errors.end_time}
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-3">
+            Required Facilities
+          </label>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+            {hall.facilities.map((facility) => (
+              <label
+                key={facility}
+                className="flex items-center space-x-2 p-2 border rounded-lg cursor-pointer hover:bg-gray-50"
+              >
+                <input
+                  type="checkbox"
+                  checked={formData.facilities_requested.includes(facility)}
+                  onChange={() => handleFacilityToggle(facility)}
+                  className="w-4 h-4 text-emerald-600 focus:ring-emerald-500 border-gray-300 rounded"
+                />
+                <span className="text-sm text-gray-700">{facility}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {hall.name === 'Delegate Residence' && (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Guest Details
+            </label>
+            <textarea
+              value={formData.guest_details}
+              onChange={(e) => setFormData(prev => ({ ...prev, guest_details: e.target.value }))}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              rows={3}
+              placeholder="Please provide guest details, number of persons, and duration of stay..."
+            />
+            {errors.guest_details && (
+              <p className="mt-1 text-sm text-red-600">{errors.guest_details}</p>
+            )}
+          </div>
+        )}
+
+        <div className="flex justify-end space-x-3 pt-4">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Booking...' : 'Book Hall'}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+};
+
+components/booking/BookingList.tsx
+import React, { useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { storage } from '../../utils/storage';
+import { Booking } from '../../types';
+import { Card } from '../ui/Card';
+import { Button } from '../ui/Button';
+import { Badge } from '../ui/Badge';
+import { Calendar, Clock, Users, MapPin } from 'lucide-react';
+
+export const BookingsList: React.FC = () => {
+  const { user } = useAuth();
+  const [bookings, setBookings] = useState<Booking[]>(() => 
+    user ? storage.getUserBookings(user.id) : []
+  );
+
+  const handleCancelBooking = (bookingId: string) => {
+    if (window.confirm('Are you sure you want to cancel this booking?')) {
+      storage.deleteBooking(bookingId);
+      setBookings(prev => prev.filter(b => b.id !== bookingId));
+    }
+  };
+
+  const getStatusColor = (status: Booking['status']) => {
+    switch (status) {
+      case 'approved': return 'success';
+      case 'rejected': return 'danger';
+      default: return 'warning';
+    }
+  };
+
+  const canCancelBooking = (booking: Booking) => {
+    const bookingDate = new Date(booking.date);
+    const today = new Date();
+    return bookingDate > today && booking.status === 'pending';
+  };
+
+  if (bookings.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <Calendar className="mx-auto w-16 h-16 text-gray-300 mb-4" />
+        <h3 className="text-lg font-medium text-gray-900 mb-2">No bookings yet</h3>
+        <p className="text-gray-500">Start by booking a hall for your event</p>
+      </div>
+    );
+  }
+
+  const sortedBookings = [...bookings].sort((a, b) => 
+    new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
+
+  return (
+    <div>
+      <div className="mb-8">
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">My Bookings</h2>
+        <p className="text-gray-600">View and manage your hall reservations</p>
+      </div>
+
+      <div className="space-y-4">
+        {sortedBookings.map((booking) => (
+          <Card key={booking.id} className="p-6">
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                  {booking.hall_name}
+                </h3>
+                <p className="text-gray-600">{booking.event_type}</p>
+              </div>
+              <Badge variant={getStatusColor(booking.status)}>
+                {booking.status.toUpperCase()}
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+              <div className="flex items-center space-x-2">
+                <Calendar className="w-4 h-4 text-gray-500" />
+                <span className="text-sm text-gray-700">{booking.date}</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Clock className="w-4 h-4 text-gray-500" />
+                <span className="text-sm text-gray-700">
+                  {booking.start_time} - {booking.end_time}
+                </span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Users className="w-4 h-4 text-gray-500" />
+                <span className="text-sm text-gray-700">
+                  {booking.participants} participants
+                </span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <MapPin className="w-4 h-4 text-gray-500" />
+                <span className="text-sm text-gray-700">
+                  {booking.facilities_requested.length} facilities
+                </span>
+              </div>
+            </div>
+
+            {booking.facilities_requested.length > 0 && (
+              <div className="mb-4">
+                <p className="text-sm font-medium text-gray-700 mb-2">Requested Facilities:</p>
+                <div className="flex flex-wrap gap-2">
+                  {booking.facilities_requested.map((facility, index) => (
+                    <span
+                      key={index}
+                      className="px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded-full"
+                    >
+                      {facility}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {booking.admin_notes && (
+              <div className="mb-4 p-3 bg-gray-50 rounded-lg">
+                <p className="text-sm font-medium text-gray-700 mb-1">Admin Notes:</p>
+                <p className="text-sm text-gray-600">{booking.admin_notes}</p>
+              </div>
+            )}
+
+            {canCancelBooking(booking) && (
+              <div className="flex justify-end">
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => handleCancelBooking(booking.id)}
+                >
+                  Cancel Booking
+                </Button>
+              </div>
+            )}
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+};
+components/halls/HallCard.tsx
+import React from 'react';
+import { Hall } from '../../types';
+import { Card } from '../ui/Card';
+import { Button } from '../ui/Button';
+import { Users, Wifi, Settings } from 'lucide-react';
+
+interface HallCardProps {
+  hall: Hall;
+  onBook: (hall: Hall) => void;
+}
+
+export const HallCard: React.FC<HallCardProps> = ({ hall, onBook }) => {
+  return (
+    <Card className="p-6">
+      <div className="flex justify-between items-start mb-4">
+        <div>
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">
+            {hall.name}
+          </h3>
+          <p className="text-gray-600 text-sm">
+            {hall.description}
+          </p>
+        </div>
+        <div className="flex items-center space-x-1 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full">
+          <Users className="w-4 h-4" />
+          <span className="text-sm font-medium">
+            {hall.capacity === 0 ? 'Varies' : hall.capacity}
+          </span>
+        </div>
+      </div>
+
+      <div className="mb-6">
+        <div className="flex items-center space-x-1 mb-2">
+          <Settings className="w-4 h-4 text-gray-500" />
+          <span className="text-sm font-medium text-gray-700">Facilities:</span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {hall.facilities.map((facility, index) => (
+            <span
+              key={index}
+              className="px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded-full"
+            >
+              {facility}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <Button
+        onClick={() => onBook(hall)}
+        className="w-full"
+      >
+        Book This Hall
+      </Button>
+    </Card>
+  );
+};
+
+components/halls/HallsList.tsx
+import React, { useState } from 'react';
+import { halls } from '../../data/halls';
+import { HallCard } from './HallCard';
+import { BookingModal } from '../booking/BookingModal';
+import { Hall } from '../../types';
+
+export const HallsList: React.FC = () => {
+  const [selectedHall, setSelectedHall] = useState<Hall | null>(null);
+  const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
+
+  const handleBook = (hall: Hall) => {
+    setSelectedHall(hall);
+    setIsBookingModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setSelectedHall(null);
+    setIsBookingModalOpen(false);
+  };
+
+  return (
+    <div>
+      <div className="mb-8">
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">Available Halls</h2>
+        <p className="text-gray-600">Browse and book college halls for your events</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {halls.map((hall) => (
+          <HallCard
+            key={hall.id}
+            hall={hall}
+            onBook={handleBook}
+          />
+        ))}
+      </div>
+
+      {selectedHall && (
+        <BookingModal
+          isOpen={isBookingModalOpen}
+          onClose={handleCloseModal}
+          hall={selectedHall}
+        />
+      )}
+    </div>
+  );
+};
+
+components/layout/Header.tsx
+
+import React from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { Button } from '../ui/Button';
+import { BookOpen, LogOut, User } from 'lucide-react';
+
+export const Header: React.FC = () => {
+  const { user, isAdmin, logout, adminLogout } = useAuth();
+
+  const handleLogout = () => {
+    if (isAdmin) {
+      adminLogout();
+    } else {
+      logout();
+    }
+  };
+
+  return (
+    <header className="bg-white shadow-sm border-b border-gray-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center h-16">
+          <div className="flex items-center space-x-3">
+            <div className="flex items-center justify-center w-10 h-10 bg-emerald-100 rounded-lg">
+              <BookOpen className="w-6 h-6 text-emerald-600" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-gray-900">
+                College Hall Booking
+              </h1>
+              <p className="text-xs text-gray-500">
+                {isAdmin ? 'Admin Dashboard' : 'Faculty Portal'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-4">
+            {user && (
+              <div className="flex items-center space-x-2 text-sm">
+                <User className="w-4 h-4 text-gray-500" />
+                <span className="text-gray-700">Hello, {user.name}</span>
+              </div>
+            )}
+            {isAdmin && (
+              <div className="flex items-center space-x-2 text-sm">
+                <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                <span className="text-gray-700">Administrator</span>
+              </div>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleLogout}
+              className="flex items-center space-x-2"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Logout</span>
+            </Button>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+components/layout/Navigation.tsx
+import React from 'react';
+import { Calendar, Building, BookOpen, Settings } from 'lucide-react';
+
+interface NavigationProps {
+  activeTab: string;
+  onTabChange: (tab: string) => void;
+  isAdmin?: boolean;
+}
+
+export const Navigation: React.FC<NavigationProps> = ({ 
+  activeTab, 
+  onTabChange, 
+  isAdmin = false 
+}) => {
+  const userTabs = [
+    { id: 'halls', label: 'Browse Halls', icon: Building },
+    { id: 'bookings', label: 'My Bookings', icon: Calendar },
+  ];
+
+  const adminTabs = [
+    { id: 'dashboard', label: 'Dashboard', icon: Settings },
+    { id: 'halls', label: 'All Halls', icon: Building },
+    { id: 'bookings', label: 'All Bookings', icon: BookOpen },
+  ];
+
+  const tabs = isAdmin ? adminTabs : userTabs;
+
+  return (
+    <nav className="bg-white border-b border-gray-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex space-x-8">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => onTabChange(tab.id)}
+                className={`
+                  flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors
+                  ${activeTab === tab.id
+                    ? 'border-emerald-500 text-emerald-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }
+                `}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </nav>
+  );
+};
+components/ui/Badge.tsx
+import React from 'react';
+
+interface BadgeProps {
+  children: React.ReactNode;
+  variant?: 'primary' | 'secondary' | 'success' | 'warning' | 'danger';
+  size?: 'sm' | 'md';
+}
+
+export const Badge: React.FC<BadgeProps> = ({ 
+  children, 
+  variant = 'primary', 
+  size = 'md' 
+}) => {
+  const variants = {
+    primary: 'bg-emerald-100 text-emerald-800',
+    secondary: 'bg-blue-100 text-blue-800',
+    success: 'bg-green-100 text-green-800',
+    warning: 'bg-yellow-100 text-yellow-800',
+    danger: 'bg-red-100 text-red-800',
+  };
+
+  const sizes = {
+    sm: 'px-2 py-1 text-xs',
+    md: 'px-3 py-1 text-sm',
+  };
+
+  return (
+    <span className={`inline-flex items-center font-medium rounded-full ${variants[variant]} ${sizes[size]}`}>
+      {children}
+    </span>
+  );
+};
+components/ui/Button.tsx
+import React from 'react';
+
+interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'success' | 'danger' | 'outline';
+  size?: 'sm' | 'md' | 'lg';
+  children: React.ReactNode;
+}
+
+export const Button: React.FC<ButtonProps> = ({
+  variant = 'primary',
+  size = 'md',
+  className = '',
+  children,
+  ...props
+}) => {
+  const baseClasses = 'font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2';
+  
+  const variants = {
+    primary: 'bg-emerald-600 hover:bg-emerald-700 text-white focus:ring-emerald-500',
+    secondary: 'bg-blue-600 hover:bg-blue-700 text-white focus:ring-blue-500',
+    success: 'bg-green-600 hover:bg-green-700 text-white focus:ring-green-500',
+    danger: 'bg-red-600 hover:bg-red-700 text-white focus:ring-red-500',
+    outline: 'border-2 border-emerald-600 text-emerald-600 hover:bg-emerald-50 focus:ring-emerald-500',
+  };
+
+  const sizes = {
+    sm: 'px-3 py-1.5 text-sm',
+    md: 'px-4 py-2 text-base',
+    lg: 'px-6 py-3 text-lg',
+  };
+
+  return (
+    <button
+      className={`${baseClasses} ${variants[variant]} ${sizes[size]} ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+};
+components/ui/Card.tsx
+import React from 'react';
+
+interface CardProps {
+  children: React.ReactNode;
+  className?: string;
+  onClick?: () => void;
+}
+
+export const Card: React.FC<CardProps> = ({ children, className = '', onClick }) => {
+  return (
+    <div 
+      className={`bg-white rounded-xl shadow-md border border-gray-100 transition-all duration-200 hover:shadow-lg ${onClick ? 'cursor-pointer hover:-translate-y-1' : ''} ${className}`}
+      onClick={onClick}
+    >
+      {children}
+    </div>
+  );
+};
+components/ui/Input.tsx
+import React from 'react';
+
+interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  label?: string;
+  error?: string;
+}
+
+export const Input: React.FC<InputProps> = ({ 
+  label, 
+  error, 
+  className = '', 
+  ...props 
+}) => {
+  return (
+    <div className="space-y-1">
+      {label && (
+        <label className="block text-sm font-medium text-gray-700">
+          {label}
+        </label>
+      )}
+      <input
+        className={`
+          w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm
+          focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500
+          disabled:bg-gray-50 disabled:text-gray-500
+          ${error ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : ''}
+          ${className}
+        `}
+        {...props}
+      />
+      {error && (
+        <p className="text-sm text-red-600">{error}</p>
+      )}
+    </div>
+  );
+};
+components/ui/Modal.tsx
+import React from 'react';
+import { X } from 'lucide-react';
+
+interface ModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title?: string;
+  children: React.ReactNode;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+}
+
+export const Modal: React.FC<ModalProps> = ({
+  isOpen,
+  onClose,
+  title,
+  children,
+  size = 'md'
+}) => {
+  if (!isOpen) return null;
+
+  const sizeClasses = {
+    sm: 'max-w-md',
+    md: 'max-w-lg',
+    lg: 'max-w-2xl',
+    xl: 'max-w-4xl'
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto">
+      <div className="flex items-center justify-center min-h-full p-4">
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
+          onClick={onClose}
+        />
+        <div className={`relative bg-white rounded-lg shadow-xl w-full ${sizeClasses[size]} transform transition-all`}>
+          {title && (
+            <div className="flex items-center justify-between p-6 border-b border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+              <button
+                onClick={onClose}
+                className="text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+          )}
+          <div className="p-6">
+            {children}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+components/ui/Select.tsx
+
+import React from 'react';
+
+interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+  label?: string;
+  error?: string;
+  options: { value: string; label: string }[];
+}
+
+export const Select: React.FC<SelectProps> = ({ 
+  label, 
+  error, 
+  options, 
+  className = '', 
+  ...props 
+}) => {
+  return (
+    <div className="space-y-1">
+      {label && (
+        <label className="block text-sm font-medium text-gray-700">
+          {label}
+        </label>
+      )}
+      <select
+        className={`
+          w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm
+          focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500
+          disabled:bg-gray-50 disabled:text-gray-500
+          ${error ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : ''}
+          ${className}
+        `}
+        {...props}
+      >
+        <option value="">Select...</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      {error && (
+        <p className="text-sm text-red-600">{error}</p>
+      )}
+    </div>
+  );
+};
+
+context/AuthContext.tsximport React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { User, AuthState } from '../types';
+
+interface AuthContextType extends AuthState {
+  login: (email: string, name: string) => Promise<void>;
+  logout: () => void;
+  updateProfile: (profileData: Partial<User>) => Promise<void>;
+  adminLogin: (username: string, password: string) => Promise<boolean>;
+  adminLogout: () => void;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};
+
+interface AuthProviderProps {
+  children: ReactNode;
+}
+
+export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+  const [authState, setAuthState] = useState<AuthState>({
+    user: null,
+    isAdmin: false,
+    loading: true,
+  });
+
+  useEffect(() => {
+    // Check for existing session
+    const storedUser = localStorage.getItem('user');
+    const storedAdmin = localStorage.getItem('isAdmin');
+    
+    if (storedUser) {
+      setAuthState({
+        user: JSON.parse(storedUser),
+        isAdmin: storedAdmin === 'true',
+        loading: false,
+      });
+    } else {
+      setAuthState(prev => ({ ...prev, loading: false }));
+    }
+  }, []);
+
+  const login = async (email: string, name: string): Promise<void> => {
+    // Validate college email
+    if (!email.endsWith('@nec.edu.in')) {
+      throw new Error('Only college-authorized Gmail IDs (@nec.edu.in) are allowed');
+    }
+
+    // Create user object
+    const user: User = {
+      id: Date.now().toString(),
+      email,
+      name,
+      profileCompleted: false,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    // Store in localStorage (simulate database)
+    localStorage.setItem('user', JSON.stringify(user));
+    localStorage.setItem('isAdmin', 'false');
+
+    setAuthState({
+      user,
+      isAdmin: false,
+      loading: false,
+    });
+  };
+
+  const logout = () => {
+    localStorage.removeItem('user');
+    localStorage.removeItem('isAdmin');
+    setAuthState({
+      user: null,
+      isAdmin: false,
+      loading: false,
+    });
+  };
+
+  const updateProfile = async (profileData: Partial<User>): Promise<void> => {
+    if (!authState.user) return;
+
+    const updatedUser = {
+      ...authState.user,
+      ...profileData,
+      profileCompleted: true,
+      updated_at: new Date().toISOString(),
+    };
+
+    localStorage.setItem('user', JSON.stringify(updatedUser));
+    
+    setAuthState(prev => ({
+      ...prev,
+      user: updatedUser,
+    }));
+  };
+
+  const adminLogin = async (username: string, password: string): Promise<boolean> => {
+    if (username === 'admin' && password === '123') {
+      localStorage.setItem('isAdmin', 'true');
+      localStorage.removeItem('user');
+      
+      setAuthState({
+        user: null,
+        isAdmin: true,
+        loading: false,
+      });
+      
+      return true;
+    }
+    return false;
+  };
+
+  const adminLogout = () => {
+    localStorage.removeItem('isAdmin');
+    setAuthState({
+      user: null,
+      isAdmin: false,
+      loading: false,
+    });
+  };
+
+  return (
+    <AuthContext.Provider 
+      value={{
+        ...authState,
+        login,
+        logout,
+        updateProfile,
+        adminLogin,
+        adminLogout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+App.tsx
+import React, { useState } from 'react';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { LoginPage } from './components/auth/LoginPage';
+import { ProfileSetup } from './components/auth/ProfileSetup';
+import { Header } from './components/layout/Header';
+import { Navigation } from './components/layout/Navigation';
+import { HallsList } from './components/halls/HallsList';
+import { BookingsList } from './components/booking/BookingsList';
+import { AdminDashboard } from './components/admin/AdminDashboard';
+
+const AppContent: React.FC = () => {
+  const { user, isAdmin, loading } = useAuth();
+  const [activeTab, setActiveTab] = useState(isAdmin ? 'dashboard' : 'halls');
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-emerald-50 to-blue-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
+      </div>
+    );
+  }
+
+  if (!user && !isAdmin) {
+    return <LoginPage />;
+  }
+
+  if (user && !user.profileCompleted) {
+    return <ProfileSetup />;
+  }
+
+  const renderContent = () => {
+    if (isAdmin) {
+      switch (activeTab) {
+        case 'dashboard':
+          return <AdminDashboard />;
+        case 'halls':
+          return <HallsList />;
+        case 'bookings':
+          return <BookingsList />;
+        default:
+          return <AdminDashboard />;
+      }
+    } else {
+      switch (activeTab) {
+        case 'halls':
+          return <HallsList />;
+        case 'bookings':
+          return <BookingsList />;
+        default:
+          return <HallsList />;
+      }
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      <Navigation 
+        activeTab={activeTab} 
+        onTabChange={setActiveTab} 
+        isAdmin={isAdmin} 
+      />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {renderContent()}
+      </main>
+    </div>
+  );
+};
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
+  );
+}
+
+export default App;
+main.tsx
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App.tsx';
+import './index.css';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>
+);
+
+backend/src/config/db.js
+import mongoose from "mongoose";
+
+const connectDB = async () => {
+  try {
+    await mongoose.connect(process.env.MONGO_URI, {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+    });
+    console.log("✅ MongoDB Connected");
+  } catch (error) {
+    console.error("❌ MongoDB connection failed:", error.message);
+    process.exit(1);
+  }
+};
+
+export default connectDB;
+
+backend/src/controllers/bookingController.js
+import Booking from "../models/Bookings.js";
+
+export const createBooking = async (req, res) => {
+  try {
+    const booking = new Booking(req.body);
+    await booking.save();
+    res.status(201).json(booking);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+export const getBookings = async (_req, res) => {
+  try {
+    const bookings = await Booking.find();
+    res.json(bookings);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+backend/src/models/Bookings.js
+import mongoose from "mongoose";
+
+const bookingSchema = new mongoose.Schema({
+  userName: { type: String, required: true },
+  hallName: { type: String, required: true },
+  eventType: { type: String, required: true },
+  participants: { type: Number, required: true },
+  date: { type: Date, required: true },
+  status: { type: String, default: "Pending" },
+});
+
+export default mongoose.model("Booking", bookingSchema);
+
+
+backend/src/routes/bookingRoutes.js
+import express from "express";
+import { createBooking, getBookings } from "../controllers/bookingController.js";
+
+const router = express.Router();
+
+router.post("/", createBooking);
+router.get("/", getBookings);
+
+export default router;
+
+server.js 
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import connectDB from "./config/db.js";
+import bookingRoutes from "./routes/bookingRoutes.js";
+
+dotenv.config();
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+// MongoDB
+connectDB();
+
+// Routes
+app.use("/api/bookings", bookingRoutes);
+
+// Health Check
+app.get("/", (_req, res) => res.send("Backend running..."));
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`🚀 Server listening on port ${PORT}`));
+
+
+
+
+.env 
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/college_hall_db
+NODE_ENV=development
+
